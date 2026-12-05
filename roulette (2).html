@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Рулетка наград</title>
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@600;800&family=Manrope:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg1:#140a2e;--bg2:#2a0f4d;--ink:#fff;--mut:#b9a9e6;--card:rgba(255,255,255,.07);--line:rgba(255,255,255,.16);--gold:#ffd23f;--pink:#ff3d81;--cyan:#27e1ff}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;font-family:Manrope,system-ui,sans-serif;color:var(--ink);background:radial-gradient(circle at 20% 10%,#5b1fa8 0,transparent 45%),radial-gradient(circle at 85% 80%,#0f6bd6 0,transparent 40%),linear-gradient(160deg,var(--bg1),var(--bg2));background-attachment:fixed}
+h1,h2,h3{font-family:Unbounded,Manrope,sans-serif;margin:0}
+.hidden{display:none!important}
+.card{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:24px;backdrop-filter:blur(10px)}
+input{width:100%;padding:13px 15px;margin:6px 0 14px;border-radius:12px;border:1px solid var(--line);background:rgba(0,0,0,.3);color:#fff;font:inherit}
+input:focus,button:focus-visible{outline:2px solid var(--cyan)}
+label{font-size:13px;color:var(--mut)}
+button{font:inherit;font-weight:800;border:0;border-radius:14px;padding:13px 20px;cursor:pointer;color:#1a0a33;background:linear-gradient(135deg,var(--gold),#ff9f1c);transition:transform .15s,filter .15s}
+button:hover{transform:translateY(-2px);filter:brightness(1.08)}
+button:disabled{opacity:.5;cursor:not-allowed;transform:none}
+button.ghost{background:var(--card);color:#fff;border:1px solid var(--line)}
+button.sm{padding:7px 11px;font-size:13px;border-radius:10px}
+.err{color:#ff8fa8;font-size:14px;min-height:20px;margin:0 0 8px}
+/* auth */
+#auth{max-width:420px;margin:7vh auto;padding:0 16px}
+#auth h1{font-size:30px;text-align:center;margin-bottom:6px}
+#auth .sub{text-align:center;color:var(--mut);margin:0 0 20px}
+.tabs{display:flex;gap:8px;margin-bottom:18px}
+.tabs button{flex:1;background:var(--card);color:#fff;border:1px solid var(--line)}
+.tabs button.on{background:linear-gradient(135deg,var(--pink),#9b3dff);border-color:transparent}
+/* app */
+header{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;padding:16px 24px}
+header h2{font-size:20px}
+.who{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.pill{padding:9px 15px;border-radius:99px;background:var(--card);border:1px solid var(--line);font-weight:800}
+.pill b{color:var(--gold)}
+main{max-width:1100px;margin:0 auto;padding:10px 16px 50px;display:grid;gap:22px;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr)}
+@media(max-width:860px){main{grid-template-columns:1fr}}
+.stage{text-align:center}
+.wheelbox{position:relative;width:min(100%,520px);margin:10px auto 20px;aspect-ratio:1}
+.glow{position:absolute;inset:-12px;border-radius:50%;background:conic-gradient(from 0deg,#ff3d81,#ffd23f,#27e1ff,#9b3dff,#ff3d81);filter:blur(18px);opacity:.7;animation:spin 8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+#wheel{position:relative;width:100%;height:100%;border-radius:50%;transition:transform 6s cubic-bezier(.12,.7,.08,1);box-shadow:0 0 0 8px #1a0a33,0 0 0 12px var(--gold)}
+.pointer{position:absolute;left:50%;top:-14px;transform:translateX(-50%);width:0;height:0;border-left:20px solid transparent;border-right:20px solid transparent;border-top:42px solid #fff;filter:drop-shadow(0 4px 6px rgba(0,0,0,.5));z-index:3}
+.hub{position:absolute;left:50%;top:50%;width:18%;aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff,var(--gold) 45%,#d98a00);box-shadow:0 0 0 6px #1a0a33,0 4px 20px rgba(0,0,0,.5);z-index:2;display:grid;place-items:center;font-size:clamp(18px,4vw,30px)}
+#spinBtn{font-size:18px;padding:16px 44px;font-family:Unbounded,sans-serif}
+.note{color:var(--mut);font-size:13px;margin-top:10px}
+.prizes{list-style:none;padding:0;margin:14px 0 0;display:grid;gap:8px}
+.prizes li{display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:12px;background:rgba(0,0,0,.25);font-size:14px}
+.dot{width:14px;height:14px;border-radius:50%;flex:none}
+.prizes .ch{margin-left:auto;font-weight:800;color:var(--gold)}
+.hist{max-height:230px;overflow:auto;font-size:14px;margin-top:10px}
+.hist div{padding:7px 0;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;gap:10px}
+.hist small{color:var(--mut)}
+/* dev */
+#dev h3{font-size:16px;margin:0 0 12px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.row input{margin:0;flex:1;min-width:90px}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{text-align:left;padding:7px 6px;border-bottom:1px solid var(--line);vertical-align:middle}
+th{color:var(--mut);font-weight:600}
+.tw{max-height:260px;overflow:auto;margin-top:10px}
+td input{width:62px;padding:6px;margin:0}
+/* modal */
+#modal{position:fixed;inset:0;background:rgba(10,4,25,.78);display:grid;place-items:center;z-index:50;padding:16px}
+#modal .box{max-width:400px;width:100%;text-align:center;background:linear-gradient(160deg,#3b1580,#1a0a33);border:2px solid var(--gold);border-radius:26px;padding:34px 26px;animation:pop .45s cubic-bezier(.2,1.4,.4,1)}
+@keyframes pop{from{transform:scale(.6);opacity:0}}
+#modal .emoji{font-size:64px}
+#modal h2{font-size:24px;margin:10px 0 6px;color:var(--gold)}
+#modal p{color:var(--mut);margin:0 0 20px}
+.conf{position:fixed;top:-20px;font-size:24px;pointer-events:none;z-index:60;animation:fall linear forwards}
+@keyframes fall{to{transform:translateY(110vh) rotate(540deg)}}
+@media(prefers-reduced-motion:reduce){.glow,.conf{animation:none}#wheel{transition-duration:.5s}}
+</style>
+</head>
+<body>
+
+<!-- ВХОД / РЕГИСТРАЦИЯ -->
+<section id="auth">
+  <div class="card">
+    <h1>🎡 Рулетка наград</h1>
+    <p class="sub">Войдите, чтобы крутить рулетку за билеты</p>
+    <div class="tabs">
+      <button id="tabLogin" class="on" type="button">Вход</button>
+      <button id="tabReg" type="button">Регистрация</button>
+    </div>
+    <div id="formLogin">
+      <label>Ваш Nick_Name или почта</label>
+      <input id="lId" autocomplete="username">
+      <label>Пароль</label>
+      <input id="lPass" type="password" autocomplete="current-password">
+      <p class="err" id="lErr"></p>
+      <button id="lBtn" type="button" style="width:100%">Войти</button>
+    </div>
+    <div id="formReg" class="hidden">
+      <label>Ваш Nick_Name</label>
+      <input id="rNick" autocomplete="username">
+      <label>Пароль</label>
+      <input id="rPass" type="password" autocomplete="new-password">
+      <label>Ваша почта</label>
+      <input id="rMail" type="email" autocomplete="email">
+      <p class="err" id="rErr"></p>
+      <button id="rBtn" type="button" style="width:100%">Зарегистрироваться</button>
+    </div>
+  </div>
+</section>
+
+<!-- ПРИЛОЖЕНИЕ -->
+<div id="app" class="hidden">
+  <header>
+    <h2>🎡 Рулетка наград</h2>
+    <div class="who">
+      <span class="pill" id="uName"></span>
+      <span class="pill">🎟 Билеты: <b id="tCount">0</b></span>
+      <button class="ghost sm" id="logout" type="button">Выйти</button>
+    </div>
+  </header>
+
+  <main>
+    <section class="card stage">
+      <div class="wheelbox">
+        <div class="glow"></div>
+        <div class="pointer"></div>
+        <canvas id="wheel" width="800" height="800"></canvas>
+        <div class="hub">★</div>
+      </div>
+      <button id="spinBtn" type="button">КРУТИТЬ · 1 🎟</button>
+      <p class="note" id="spinNote"></p>
+    </section>
+
+    <aside style="display:grid;gap:22px;align-content:start">
+      <div class="card">
+        <h3 style="font-size:16px">Призы и шансы</h3>
+        <ul class="prizes" id="prizeList"></ul>
+      </div>
+      <div class="card">
+        <h3 style="font-size:16px">Мои выпадения</h3>
+        <div class="hist" id="myHist"></div>
+      </div>
+    </aside>
+
+    <!-- ПАНЕЛЬ РАЗРАБОТЧИКА -->
+    <section id="dev" class="card hidden" style="grid-column:1/-1">
+      <h2 style="font-size:20px;margin-bottom:16px">🛠 Панель разработчика</h2>
+      <div style="display:grid;gap:22px;grid-template-columns:repeat(auto-fit,minmax(320px,1fr))">
+        <div>
+          <h3>Выдать билеты</h3>
+          <div class="row">
+            <input id="gNick" placeholder="Nick_Name">
+            <input id="gQty" type="number" placeholder="Кол-во" value="1" style="max-width:100px">
+            <button class="sm" id="gBtn" type="button">Выдать</button>
+            <button class="sm ghost" id="gTake" type="button">Забрать</button>
+          </div>
+          <p class="err" id="gMsg" style="color:#7dffb0"></p>
+          <div class="tw"><table><thead><tr><th>Игрок</th><th>Почта</th><th>🎟</th><th></th></tr></thead><tbody id="uTable"></tbody></table></div>
+        </div>
+        <div>
+          <div class="row" style="justify-content:space-between"><h3>Логи выпадений</h3>
+            <span><button class="ghost sm" id="logExp" type="button">Скачать</button> <button class="ghost sm" id="logClr" type="button">Очистить</button></span></div>
+          <div class="tw" style="max-height:340px"><table><thead><tr><th>Время</th><th>Игрок</th><th>Приз</th></tr></thead><tbody id="logTable"></tbody></table></div>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<div id="modal" class="hidden"><div class="box"><div class="emoji" id="mEmoji"></div><h2 id="mTitle"></h2><p id="mText"></p><button id="mClose" type="button">Отлично!</button></div></div>
+
+<script>
+/* ===== НАСТРОЙКИ РАЗРАБОТЧИКА — поменяйте пароль! ===== */
+const DEV_NICK = "Razrab_Admin";
+const DEV_PASS = "Dev-ovw94gydaK-26";
+
+/* ===== ПРИЗЫ (шанс считается как вес: сумма весов = 113, результат нормируется) ===== */
+const PRIZES = [
+  {t:"Иммунитет от предупреждения", s:"Иммунитет\nот пред.",   w:15, c:"#ff3d81", e:"🛡️"},
+  {t:"Иммунитет от выговора",       s:"Иммунитет\nот выговора", w:15, c:"#9b3dff", e:"🔰"},
+  {t:"Снятие наказания (пред)",     s:"Снятие\nпреда",          w:13, c:"#27a7ff", e:"✂️"},
+  {t:"Снятие наказания (выг)",      s:"Снятие\nвыговора",       w:7,  c:"#14d6a6", e:"🧹"},
+  {t:"Роспись от Лидера",           s:"Роспись\nЛидера",        w:30, c:"#ffd23f", e:"✍️"},
+  {t:"Роспись от Следящего",        s:"Роспись\nСледящего",     w:25, c:"#ff8a1f", e:"🖋️"},
+  {t:"+20 баллов в таблицу",        s:"+20 баллов",             w:5,  c:"#ff4d4d", e:"⭐"},
+  {t:"День отгула",                 s:"День\nотгула",           w:3,  c:"#c8ff3d", e:"🏖️"}
+];
+const TOTAL = PRIZES.reduce((a,p)=>a+p.w,0);
+
+/* ===== ХРАНИЛИЩЕ (localStorage этого браузера) ===== */
+const $ = id => document.getElementById(id);
+const store = {
+  get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}},
+  set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch{}}
+};
+const users = () => store.get("rl_users",[]);
+const logs  = () => store.get("rl_logs",[]);
+let me = null; // {nick, dev}
+
+async function hash(s){
+  s = "rl::" + s;
+  if (window.crypto && crypto.subtle){
+    const b = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s));
+    return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join("");
+  }
+  let h=5381; for(const ch of s) h=((h<<5)+h+ch.charCodeAt(0))|0; return "f"+h;
+}
+const same = (a,b) => String(a).toLowerCase() === String(b).toLowerCase();
+const fmt = t => new Date(t).toLocaleString("ru-RU",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit",second:"2-digit"});
+
+/* ===== ВХОД / РЕГИСТРАЦИЯ ===== */
+function tab(login){
+  $("formLogin").classList.toggle("hidden",!login); $("formReg").classList.toggle("hidden",login);
+  $("tabLogin").classList.toggle("on",login); $("tabReg").classList.toggle("on",!login);
+}
+$("tabLogin").onclick=()=>tab(true); $("tabReg").onclick=()=>tab(false);
+
+$("rBtn").onclick = async () => {
+  const nick=$("rNick").value.trim(), pass=$("rPass").value, mail=$("rMail").value.trim(), e=$("rErr");
+  if(!/^[\wА-Яа-яЁё]{3,20}$/.test(nick)) return e.textContent="Nick_Name: 3–20 символов (буквы, цифры, _).";
+  if(pass.length<6) return e.textContent="Пароль должен быть не короче 6 символов.";
+  if(!/^\S+@\S+\.\S+$/.test(mail)) return e.textContent="Введите корректную почту.";
+  const list=users();
+  if(same(nick,DEV_NICK)||list.some(u=>same(u.nick,nick))) return e.textContent="Такой Nick_Name уже занят.";
+  if(list.some(u=>same(u.mail,mail))) return e.textContent="Эта почта уже зарегистрирована.";
+  list.push({nick,mail,ph:await hash(pass),tickets:0,created:Date.now()});
+  store.set("rl_users",list); e.textContent="";
+  start({nick,dev:false});
+};
+
+$("lBtn").onclick = async () => {
+  const id=$("lId").value.trim(), pass=$("lPass").value, e=$("lErr");
+  if(!id||!pass) return e.textContent="Заполните оба поля.";
+  if(same(id,DEV_NICK)){
+    if(pass!==DEV_PASS) return e.textContent="Неверный Nick_Name/почта или пароль.";
+    e.textContent=""; return start({nick:DEV_NICK,dev:true});
+  }
+  const u=users().find(u=>same(u.nick,id)||same(u.mail,id));
+  if(!u||u.ph!==await hash(pass)) return e.textContent="Неверный Nick_Name/почта или пароль.";
+  e.textContent=""; start({nick:u.nick,dev:false});
+};
+["lId","lPass"].forEach(i=>$(i).addEventListener("keydown",e=>{if(e.key==="Enter")$("lBtn").click()}));
+["rNick","rPass","rMail"].forEach(i=>$(i).addEventListener("keydown",e=>{if(e.key==="Enter")$("rBtn").click()}));
+
+function start(s){
+  me=s; store.set("rl_session",s);
+  $("auth").classList.add("hidden"); $("app").classList.remove("hidden");
+  $("dev").classList.toggle("hidden",!s.dev);
+  $("uName").textContent=(s.dev?"🛠 ":"👤 ")+s.nick;
+  render();
+}
+$("logout").onclick=()=>{me=null;store.set("rl_session",null);$("app").classList.add("hidden");$("auth").classList.remove("hidden");$("lPass").value="";};
+
+/* ===== РУЛЕТКА ===== */
+const cv=$("wheel"), ctx=cv.getContext("2d"), N=PRIZES.length, SEG=360/N;
+function drawWheel(){
+  const R=cv.width/2; ctx.clearRect(0,0,cv.width,cv.height);
+  PRIZES.forEach((p,i)=>{
+    const a0=(i*SEG-90)*Math.PI/180, a1=((i+1)*SEG-90)*Math.PI/180;
+    const g=ctx.createRadialGradient(R,R,R*.15,R,R,R);
+    g.addColorStop(0,"#ffffff55"); g.addColorStop(.25,p.c); g.addColorStop(1,p.c);
+    ctx.beginPath(); ctx.moveTo(R,R); ctx.arc(R,R,R-4,a0,a1); ctx.closePath();
+    ctx.fillStyle=g; ctx.fill(); ctx.lineWidth=4; ctx.strokeStyle="#1a0a33"; ctx.stroke();
+    ctx.save(); ctx.translate(R,R); ctx.rotate((a0+a1)/2);
+    ctx.textAlign="right"; ctx.fillStyle="#1a0a33"; ctx.font="800 40px Manrope, sans-serif";
+    const lines=p.s.split("\n"), lh=44, y0=-(lines.length-1)*lh/2+14;
+    lines.forEach((l,k)=>ctx.fillText(l,R-70,y0+k*lh));
+    ctx.font="44px sans-serif"; ctx.textAlign="center"; ctx.fillText(p.e,R*.34,16);
+    ctx.restore();
+  });
+  // огоньки по ободу
+  for(let i=0;i<24;i++){const a=i*Math.PI/12;ctx.beginPath();ctx.arc(R+Math.cos(a)*(R-14),R+Math.sin(a)*(R-14),6,0,7);ctx.fillStyle=i%2?"#fff":"#ffd23f";ctx.fill();}
+}
+$("prizeList").innerHTML=PRIZES.map(p=>`<li><span class="dot" style="background:${p.c}"></span>${p.e} ${p.t}<span class="ch">${Math.round(p.w/TOTAL*1000)/10}%</span></li>`).join("");
+
+let rot=0, spinning=false;
+function pick(){let r=Math.random()*TOTAL;for(let i=0;i<N;i++){r-=PRIZES[i].w;if(r<0)return i}return N-1}
+
+$("spinBtn").onclick=()=>{
+  if(spinning||!me) return;
+  const list=users(), u=list.find(x=>same(x.nick,me.nick));
+  if(!me.dev){ if(!u||u.tickets<1) return; u.tickets--; store.set("rl_users",list); }
+  const win=pick();
+  const target=((360-(win+.5)*SEG+(Math.random()-.5)*SEG*.7)%360+360)%360;
+  rot+=((target-rot%360)+360)%360+360*6;
+  spinning=true; $("spinBtn").disabled=true; render();
+  cv.style.transform=`rotate(${rot}deg)`;
+  const done=()=>{
+    cv.removeEventListener("transitionend",done); spinning=false;
+    const l=logs(); l.unshift({time:Date.now(),nick:me.nick,dev:me.dev,prize:PRIZES[win].t}); store.set("rl_logs",l.slice(0,1000));
+    showWin(PRIZES[win]); render();
+  };
+  cv.addEventListener("transitionend",done);
+};
+
+function showWin(p){
+  $("mEmoji").textContent=p.e; $("mTitle").textContent=p.t; $("mText").textContent="Ваш приз записан в логи. Покажите его администрации.";
+  $("modal").classList.remove("hidden");
+  const em=["🎉","✨","🎊","⭐","💜"];
+  for(let i=0;i<36;i++){const c=document.createElement("div");c.className="conf";c.textContent=em[i%em.length];c.style.left=Math.random()*100+"vw";c.style.animationDuration=(2+Math.random()*2.5)+"s";c.style.animationDelay=Math.random()*.6+"s";document.body.appendChild(c);setTimeout(()=>c.remove(),5500);}
+}
+$("mClose").onclick=()=>$("modal").classList.add("hidden");
+
+/* ===== ОТРИСОВКА ===== */
+function cell(tr,text){const td=document.createElement("td");td.textContent=text;tr.appendChild(td);return td}
+function render(){
+  if(!me) return;
+  const list=users(), u=list.find(x=>same(x.nick,me.nick));
+  const tk=me.dev?"∞":(u?u.tickets:0);
+  $("tCount").textContent=tk;
+  $("spinBtn").disabled=spinning||(!me.dev&&tk<1);
+  $("spinNote").textContent=me.dev?"Режим разработчика: билеты безлимитны.":(tk<1?"Билетов нет — их выдаёт разработчик.":"Каждое вращение стоит 1 билет.");
+  const mine=logs().filter(l=>same(l.nick,me.nick)).slice(0,30), h=$("myHist"); h.textContent="";
+  if(!mine.length) h.textContent="Пока ничего не выпадало.";
+  mine.forEach(l=>{const d=document.createElement("div");const a=document.createElement("span");a.textContent=l.prize;const b=document.createElement("small");b.textContent=fmt(l.time);d.append(a,b);h.appendChild(d)});
+  if(!me.dev) return;
+  const ut=$("uTable"); ut.textContent="";
+  if(!list.length){const tr=document.createElement("tr");const td=cell(tr,"Игроков пока нет.");td.colSpan=4;ut.appendChild(tr)}
+  list.forEach(x=>{
+    const tr=document.createElement("tr"); cell(tr,x.nick); cell(tr,x.mail); cell(tr,x.tickets);
+    const td=document.createElement("td");
+    [1,5,10].forEach(n=>{const b=document.createElement("button");b.className="sm";b.textContent="+"+n;b.style.marginRight="4px";b.onclick=()=>give(x.nick,n);td.appendChild(b)});
+    [1,5].forEach(n=>{const b=document.createElement("button");b.className="sm ghost";b.textContent="−"+n;b.style.marginRight="4px";b.onclick=()=>give(x.nick,-n);td.appendChild(b)});
+    const z=document.createElement("button");z.className="sm ghost";z.textContent="Обнулить";z.onclick=()=>{if(x.tickets>0&&confirm("Забрать все билеты у "+x.nick+"?"))give(x.nick,-x.tickets)};td.appendChild(z);
+    tr.appendChild(td); ut.appendChild(tr);
+  });
+  const lt=$("logTable"); lt.textContent="";
+  const all=logs();
+  if(!all.length){const tr=document.createElement("tr");const td=cell(tr,"Логов пока нет.");td.colSpan=3;lt.appendChild(tr)}
+  all.slice(0,200).forEach(l=>{const tr=document.createElement("tr");cell(tr,fmt(l.time));cell(tr,l.nick+(l.dev?" (разраб)":""));cell(tr,l.prize);lt.appendChild(tr)});
+}
+
+/* ===== РАЗРАБОТЧИК: выдача билетов, логи ===== */
+function give(nick,qty){
+  const list=users(), u=list.find(x=>same(x.nick,nick)), m=$("gMsg");
+  if(!u){m.style.color="#ff8fa8";m.textContent="Игрок не найден.";return}
+  qty=parseInt(qty,10); if(!qty){m.style.color="#ff8fa8";m.textContent="Введите число билетов.";return}
+  u.tickets=Math.max(0,u.tickets+qty); store.set("rl_users",list);
+  m.style.color="#7dffb0"; m.textContent=`${u.nick}: ${qty>0?"+":""}${qty} 🎟 (теперь ${u.tickets})`; render();
+}
+$("gBtn").onclick=()=>give($("gNick").value.trim(),Math.abs(parseInt($("gQty").value,10)||0));
+$("gTake").onclick=()=>give($("gNick").value.trim(),-Math.abs(parseInt($("gQty").value,10)||0));
+$("logClr").onclick=()=>{if(confirm("Очистить все логи?")){store.set("rl_logs",[]);render()}};
+$("logExp").onclick=()=>{
+  const txt=logs().map(l=>`${new Date(l.time).toLocaleString("ru-RU")}\t${l.nick}${l.dev?" (разраб)":""}\t${l.prize}`).join("\n");
+  const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([txt],{type:"text/plain;charset=utf-8"}));a.download="roulette-logs.txt";a.click();
+};
+
+/* ===== СТАРТ ===== */
+drawWheel();
+const s=store.get("rl_session",null);
+if(s&&(s.dev||users().some(u=>same(u.nick,s.nick)))) start(s);
+</script>
+</body>
+</html>
